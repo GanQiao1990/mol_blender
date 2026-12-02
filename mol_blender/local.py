@@ -81,12 +81,16 @@ def render_payload(payload, *, output, options=None, blender='', runtime_paths=N
     for name in names:
         if not (artifacts / name).is_file():
             raise RuntimeError('Render artifact missing: ' + name)
+    svg_primary = suffix == '.svg'
     for name in names:
         if name in published:
-            if gzip_publish and name == names[0]:
+            if svg_primary and name == names[0]:
+                # Lossless markup compression at publish time only: the internal
+                # artifact keeps the writer's original bytes.
                 import gzip as _gzip
-                with open(artifacts / name, 'rb') as _src, _gzip.open(output, 'wb') as _dst:
-                    _dst.write(_src.read())
+                from .svg_compress import compress_svg_data
+                data = compress_svg_data((artifacts / name).read_text(), tolerance=0).encode('utf-8')
+                output.write_bytes(_gzip.compress(data, compresslevel=9) if gzip_publish else data)
             else:
                 shutil.copyfile(artifacts / name, published[name])
     primary = names[0] if names else 'render.png'

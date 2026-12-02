@@ -71,7 +71,8 @@ def test_local_vector_render_publishes_svg(local_runtime, monkeypatch):
     out = local_runtime / 'result.svg'
     result = local.render_payload(bundle(), output=out,
                                   options={'style_doc': base_style(), 'vector': True})
-    assert out.read_bytes() == b'<svg/>'
+    # Publication applies lossless markup compression; the artifact keeps original bytes.
+    assert out.read_bytes() == b'<svg/>\n'
     assert result['outputs']['render.svg'] == str(out)
 
 
@@ -87,7 +88,7 @@ def test_local_vector_render_publishes_svgz_compressed(local_runtime, monkeypatc
     local.render_payload(bundle(), output=out,
                          options={'style_doc': base_style(), 'vector': True})
     with gzip.open(out, 'rb') as handle:
-        assert handle.read() == payload
+        assert handle.read() == payload + b'\n'  # lossless compression normalises trailing newline
 
 
 def test_png_render_still_publishes_png(local_runtime, monkeypatch):
